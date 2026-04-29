@@ -1,0 +1,32 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# --- Virtual environment ---
+.venv/
+venv/
+env/
+
+# --- Secrets (keep .env.example only) ---
+.env
+.env.local
+
+# --- IDE / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Project artifacts (regenerate via scripts/) ---
+output/
+data/cache/
+data/raw/
+data/processed/
+
+# --- Logs / temp ---
+*.log
+*.tmp
+.ipynb_checkpoints/

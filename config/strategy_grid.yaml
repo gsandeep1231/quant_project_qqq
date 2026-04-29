@@ -1,0 +1,83 @@
+# Parameter grids for sweep mode (run_parameter_sweep.py)
+# Each strategy key maps to a dict of param_name -> list of values
+#
+# The sweep runner will:
+#   1. Run each combination on in-sample (first 70%) and out-of-sample (last 30%)
+#   2. Flag combos where OOS Sharpe degrades >50% vs IS (overfit guard)
+#   3. Also run full-period for final ranking
+#
+# For walk-forward optimization with robustness scoring,
+# use config/combo_grid.yaml via run_walk_forward.py
+
+TQQQSQQQEnsemble:
+  ma_short: [10, 20, 30]
+  ma_mid: [40, 50, 60]
+  rsi_period: [2, 3, 5]
+  vol_risk_off_threshold: [0.30, 0.35, 0.40]
+  adx_no_trend_threshold: [12, 15, 20]
+
+MomentumLong:
+  ma_short: [10, 20]
+  ma_long: [150, 200]
+  rsi_period: [2, 5, 14]
+
+MomentumDual:
+  ma_short: [10, 20]
+  ma_long: [150, 200]
+  rsi_period: [2, 5]
+
+MeanReversionRSI:
+  rsi_period: [2, 3, 5]
+  rsi_oversold: [5, 10, 15]
+  rsi_overbought: [85, 90, 95]
+
+MeanReversionBollinger:
+  bb_period: [15, 20, 25]
+  bb_std: [1.5, 2.0, 2.5]
+
+RegimeMA:
+  ma_short: [20, 50]
+  ma_long: [150, 200]
+
+RegimeADX:
+  adx_period: [10, 14, 20]
+  adx_threshold: [15, 20, 25]
+
+# Multi-indicator combos (also in combo_grid.yaml for walk-forward)
+TrendBreakout:
+  ma_long: [150, 200]
+  hh_ll_window: [40, 60]
+  bull_breakout_exp: [0.70, 0.80]
+
+TrendMeanReversion:
+  ma_long: [150, 200]
+  rsi_period: [2, 3]
+  rsi_oversold: [5, 10]
+  bull_oversold_exp: [0.70, 0.80]
+
+TrendVolFilter:
+  ma_short: [15, 20]
+  ma_mid: [40, 50]
+  ma_long: [150, 200]
+  vol_threshold: [0.30, 0.35]
+
+TrendBreakoutVol:
+  ma_long: [150, 200]
+  hh_ll_window: [40, 60]
+  vol_threshold: [0.30, 0.35]
+  breakout_exp: [0.70, 0.80]
+
+TrendMRCircuitBreaker:
+  ma_short: [15, 20]
+  ma_mid: [40, 50]
+  ma_long: [150, 200]
+  rsi_period: [2, 3]
+  vol_threshold: [0.30, 0.35]
+
+FullEnsembleV2:
+  ma_short: [15, 20]
+  ma_mid: [40, 50]
+  ma_long: [150, 200]
+  rsi_period: [2, 3]
+  w_breakout: [1.5, 2.0]
+  w_regime: [1.5, 2.0]

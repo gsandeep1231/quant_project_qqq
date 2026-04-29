@@ -1,0 +1,53 @@
+# Parameter grids for multi-indicator combo strategies
+# Used by both run_parameter_sweep.py and run_walk_forward.py
+#
+# Each strategy combines multiple indicators for TQQQ/SQQQ/Cash allocation.
+# Grids are kept moderate to allow walk-forward optimization without
+# combinatorial explosion.
+
+TrendBreakout:
+  ma_long: [150, 200]
+  hh_ll_window: [40, 60, 80]
+  bull_breakout_exp: [0.70, 0.80, 0.90]
+  bull_hold_exp: [0.20, 0.30]
+
+TrendMeanReversion:
+  ma_long: [150, 200]
+  rsi_period: [2, 3]
+  rsi_oversold: [5, 10, 15]
+  rsi_overbought: [85, 90, 95]
+  bull_oversold_exp: [0.70, 0.80]
+
+TrendVolFilter:
+  ma_short: [15, 20, 30]
+  ma_mid: [40, 50]
+  ma_long: [150, 200]
+  vol_threshold: [0.30, 0.35, 0.40]
+  adx_threshold: [12, 15, 20]
+
+TrendBreakoutVol:
+  ma_long: [150, 200]
+  hh_ll_window: [40, 60, 80]
+  vol_threshold: [0.30, 0.35, 0.40]
+  breakout_exp: [0.70, 0.80]
+  hold_exp: [0.30, 0.40]
+
+TrendMRCircuitBreaker:
+  ma_short: [15, 20, 30]
+  ma_mid: [40, 50]
+  ma_long: [150, 200]
+  rsi_period: [2, 3]
+  rsi_oversold: [5, 10]
+  vol_threshold: [0.30, 0.35]
+  adx_threshold: [12, 15, 20]
+
+FullEnsembleV2:
+  ma_short: [15, 20]
+  ma_mid: [40, 50]
+  ma_long: [150, 200]
+  rsi_period: [2, 3]
+  hh_ll_window: [40, 60]
+  w_breakout: [1.5, 2.0, 2.5]
+  w_regime: [1.5, 2.0, 2.5]
+  vol_threshold: [0.30, 0.35]
+  adx_threshold: [12, 15]

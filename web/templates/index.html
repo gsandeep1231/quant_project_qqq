@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quant Strategy Visualizer</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f1117;
+            color: #e0e0e0;
+        }
+        .header {
+            background: #1a1d29;
+            padding: 16px 32px;
+            border-bottom: 1px solid #2d3040;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+        }
+        .header select {
+            padding: 8px 16px;
+            font-size: 14px;
+            background: #262938;
+            color: #e0e0e0;
+            border: 1px solid #3d4158;
+            border-radius: 6px;
+            cursor: pointer;
+            min-width: 250px;
+        }
+        .header select:focus { outline: none; border-color: #5b8def; }
+        .header label { font-size: 14px; color: #9ca3af; }
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-left: auto;
+        }
+        .toggle-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .toggle-group input[type="checkbox"] {
+            accent-color: #5b8def;
+        }
+        #chart-container {
+            width: 100%;
+            height: calc(100vh - 220px);
+            min-height: 450px;
+        }
+        .metrics-bar {
+            display: flex;
+            gap: 0;
+            padding: 0 32px;
+            background: #1a1d29;
+            border-top: 1px solid #2d3040;
+        }
+        .metric-card {
+            flex: 1;
+            padding: 14px 20px;
+            border-right: 1px solid #2d3040;
+            text-align: center;
+        }
+        .metric-card:last-child { border-right: none; }
+        .metric-card .label { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; }
+        .metric-card .value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+        .metric-card .value.positive { color: #22c55e; }
+        .metric-card .value.negative { color: #ef4444; }
+        .metric-card .value.neutral { color: #e0e0e0; }
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #6b7280;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Strategy Visualizer</h1>
+        <div>
+            <label for="strategy-select">Strategy:</label>
+            <select id="strategy-select">
+                <option value="">Loading...</option>
+            </select>
+        </div>
+        <div class="toggle-group">
+            <label>
+                <input type="checkbox" id="toggle-normalized" checked>
+                Normalized ($1)
+            </label>
+        </div>
+    </div>
+
+    <div id="chart-container">
+        <div class="loading">Select a strategy to view performance</div>
+    </div>
+
+    <div class="metrics-bar">
+        <div class="metric-card">
+            <div class="label">Total Return</div>
+            <div class="value neutral" id="m-total-return">--</div>
+        </div>
+        <div class="metric-card">
+            <div class="label">CAGR</div>
+            <div class="value neutral" id="m-cagr">--</div>
+        </div>
+        <div class="metric-card">
+            <div class="label">Sharpe</div>
+            <div class="value neutral" id="m-sharpe">--</div>
+        </div>
+        <div class="metric-card">
+            <div class="label">Sortino</div>
+            <div class="value neutral" id="m-sortino">--</div>
+        </div>
+        <div class="metric-card">
+            <div class="label">Max Drawdown</div>
+            <div class="value neutral" id="m-max-dd">--</div>
+        </div>
+        <div class="metric-card">
+            <div class="label">Calmar</div>
+            <div class="value neutral" id="m-calmar">--</div>
+        </div>
+        <div class="metric-card">
+            <div class="label">Ann. Volatility</div>
+            <div class="value neutral" id="m-vol">--</div>
+        </div>
+    </div>
+
+    <script>
+        const chartDiv = document.getElementById('chart-container');
+        const select = document.getElementById('strategy-select');
+        const toggleNorm = document.getElementById('toggle-normalized');
+        let currentData = null;
+
+        const COLORS = {
+            strategy: '#5b8def',
+            tqqq: '#22c55e',
+            sqqq: '#ef4444',
+            qqq: '#f59e0b'
+        };
+
+        function getBenchmarkColor(name) {
+            const n = name.toLowerCase();
+            if (n.includes('tqqq')) return COLORS.tqqq;
+            if (n.includes('sqqq')) return COLORS.sqqq;
+            if (n.includes('qqq')) return COLORS.qqq;
+            return '#9ca3af';
+        }
+
+        async function loadStrategies() {
+            const resp = await fetch('/api/strategies');
+            const data = await resp.json();
+            select.innerHTML = '<option value="">-- Select Strategy --</option>';
+            data.strategies.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s;
+                opt.textContent = s;
+                select.appendChild(opt);
+            });
+        }
+
+        async function loadEquity(strategyName) {
+            const resp = await fetch(`/api/equity?strategy=${encodeURIComponent(strategyName)}`);
+            currentData = await resp.json();
+            renderChart();
+        }
+
+        async function loadMetrics(strategyName) {
+            const resp = await fetch(`/api/metrics?strategy=${encodeURIComponent(strategyName)}`);
+            const data = await resp.json();
+            const m = data.metrics;
+            updateMetric('m-total-return', m.total_return, v => (v * 100).toFixed(1) + '%');
+            updateMetric('m-cagr', m.cagr, v => (v * 100).toFixed(1) + '%');
+            updateMetric('m-sharpe', m.sharpe, v => v.toFixed(2));
+            updateMetric('m-sortino', m.sortino, v => v.toFixed(2));
+            updateMetric('m-max-dd', m.max_drawdown, v => (v * 100).toFixed(1) + '%', true);
+            updateMetric('m-calmar', m.calmar, v => v.toFixed(2));
+            updateMetric('m-vol', m.ann_volatility, v => (v * 100).toFixed(1) + '%');
+        }
+
+        function updateMetric(id, value, formatter, invertColor = false) {
+            const el = document.getElementById(id);
+            if (value === undefined || value === null) {
+                el.textContent = '--';
+                el.className = 'value neutral';
+                return;
+            }
+            el.textContent = formatter(value);
+            let cls;
+            if (invertColor) {
+                cls = value > 0.2 ? 'negative' : value > 0.1 ? 'neutral' : 'positive';
+            } else {
+                cls = value > 0 ? 'positive' : value < 0 ? 'negative' : 'neutral';
+            }
+            el.className = 'value ' + cls;
+        }
+
+        function renderChart() {
+            if (!currentData || !currentData.strategy) return;
+
+            const normalized = toggleNorm.checked;
+            const traces = [];
+
+            const s = currentData.strategy;
+            traces.push({
+                x: s.dates,
+                y: normalized ? s.normalized : s.equity,
+                name: s.name,
+                type: 'scatter',
+                mode: 'lines',
+                line: { color: COLORS.strategy, width: 2.5 }
+            });
+
+            currentData.benchmarks.forEach(bm => {
+                traces.push({
+                    x: bm.dates,
+                    y: normalized ? bm.normalized : bm.equity,
+                    name: bm.name.replace('BH_', 'B&H '),
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { color: getBenchmarkColor(bm.name), width: 1.5, dash: 'dot' }
+                });
+            });
+
+            const layout = {
+                paper_bgcolor: '#0f1117',
+                plot_bgcolor: '#0f1117',
+                font: { color: '#e0e0e0', family: '-apple-system, BlinkMacSystemFont, sans-serif' },
+                xaxis: {
+                    gridcolor: '#1e2130',
+                    linecolor: '#2d3040',
+                    type: 'date',
+                    rangeslider: { visible: false }
+                },
+                yaxis: {
+                    gridcolor: '#1e2130',
+                    linecolor: '#2d3040',
+                    title: normalized ? 'Normalized Growth ($1)' : 'Portfolio Value ($)',
+                    type: normalized ? 'log' : 'linear'
+                },
+                legend: {
+                    x: 0.01, y: 0.99,
+                    bgcolor: 'rgba(26,29,41,0.8)',
+                    bordercolor: '#2d3040',
+                    borderwidth: 1
+                },
+                margin: { l: 70, r: 30, t: 20, b: 50 },
+                hovermode: 'x unified'
+            };
+
+            const config = {
+                responsive: true,
+                displayModeBar: true,
+                modeBarButtonsToRemove: ['lasso2d', 'select2d'],
+                displaylogo: false
+            };
+
+            Plotly.newPlot(chartDiv, traces, layout, config);
+        }
+
+        select.addEventListener('change', async () => {
+            const name = select.value;
+            if (!name) return;
+            chartDiv.innerHTML = '<div class="loading">Loading...</div>';
+            await Promise.all([loadEquity(name), loadMetrics(name)]);
+        });
+
+        toggleNorm.addEventListener('change', renderChart);
+
+        window.addEventListener('resize', () => {
+            if (currentData && currentData.strategy) Plotly.Plots.resize(chartDiv);
+        });
+
+        loadStrategies();
+    </script>
+</body>
+</html>
